@@ -1,0 +1,26 @@
+[package]
+name = "chat"
+description = "Independent Rust/WASM chat plugin for BeichenMC with LPC-compatible formats, unsigned delivery, @ team routing, and /chat team mode."
+version = "0.1.1"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+wit-bindgen = "0.62"
+beichen-plugin-types = { git = "https://github.com/beichenmc/beichenmc.git", tag = "v0.2.0-mc26.3" }
+mc-protocol = { git = "https://github.com/beichenmc/beichenmc.git", tag = "v0.2.0-mc26.3" }
+mc-nbt = { git = "https://github.com/beichenmc/beichenmc.git", tag = "v0.2.0-mc26.3" }
+parking_lot = "0.12"
+serde_json = "1"
+serde_yaml = "0.9"
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[workspace]

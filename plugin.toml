@@ -1,0 +1,8 @@
+# chat — Chat line formatting, unsigned delivery, `@` team routing, and `/chat` team mode.
+# Config: plugins/chat/config.yml (`enabled` is off by default).
+# `/teammsg` and `/tm` stay in the host; this plugin sends team lines through them.
+commands = ["chat", "autoteamchat:chat"]
+
+[command-permissions]
+chat = "minecraft.command.teammsg"
+"autoteamchat:chat" = "minecraft.command.teammsg"
