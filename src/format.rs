@@ -69,7 +69,7 @@ pub fn sanitize(message: &str) -> String {
     message.replace('§', "")
 }
 
-/// Render `{message}`: server-injected `§` codes (e.g. from `chatcolor` at `Priority::Lowest`;
+/// Render `{message}`: server-injected `§` codes (e.g. from `chatcolor` at `Priority::High`;
 /// clients cannot send `§` because `play.rs` rejects it before `AsyncChat`) are applied as
 /// trusted formatting (`§0-9a-fk-or` and `§#RRGGBB`), while user-typed `&` / `&#RRGGBB` codes
 /// remain strictly gated by `message_set` (`lpc.colorcodes` / `lpc.rgbcodes`).

@@ -2,10 +2,11 @@
 //! the `@` team route and `/chat` team mode. The line format is
 //! `format.rs`, the settings `config.rs`; this file makes the host calls.
 //!
-//! - **Delivery.** `AsyncChat` at `High`, ignoring cancelled lines. The dispatcher merges the
-//!   result of `High` (and the compiled mode hook before it); a `Monitor` handler's result is
-//!   discarded, so a line taken over at monitor would still reach the vanilla signed path. A line
-//!   this guest takes over is cancelled (the host then skips the vanilla `PlayerChat`).
+//! - **Delivery.** `AsyncChat` at `Highest`, ignoring cancelled lines. The dispatcher merges the
+//!   result of `Highest` (and game-mode / colorizer listeners at `Normal` / `High` before it); a
+//!   `Monitor` handler's result is discarded, so a line taken over at monitor would still reach the
+//!   vanilla signed path. A line this guest takes over is cancelled (the host then skips the vanilla
+//!   `PlayerChat`).
 //! - **Order, as the host had it** (`chat.rs` before this guest): AutoTeamChat team mode first, which
 //!   also runs with `enabled` off; then, when `enabled`, the `@` route, else the LPC line.
 //! - **Deferred work.** `/teammsg` (`player.perform-command`) runs the command dispatch, which reaches
@@ -317,9 +318,10 @@ struct Chat;
 
 impl Guest for Chat {
     fn on_enable() {
-        // High: its result is merged (Monitor's is discarded). Ignore cancelled: a line another
-        // listener already took over is not delivered twice.
-        events::register(EventKind::AsyncChat, Priority::High, true);
+        // Highest: runs after game-mode chat/team/spectator handlers (Normal) and chat colorizers
+        // (High), while its result is still merged (Monitor's is discarded). Ignore cancelled: a
+        // line another listener already took over is not delivered twice.
+        events::register(EventKind::AsyncChat, Priority::Highest, true);
         let config = match storage::read_config(CONFIG_FILE) {
             Some(text) => config::Config::from_yaml_over_defaults(&text).unwrap_or_else(|e| {
                 log::log(log::Level::Warn, &format!("chat: {CONFIG_FILE} unreadable ({e}), using the defaults"));
