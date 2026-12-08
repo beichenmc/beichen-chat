@@ -2,7 +2,7 @@
 
 Independent Rust/WASM chat plugin for BeichenMC with LPC-compatible formats, unsigned delivery, `@` team routing, and `/chat` team mode.
 
-Target runtime: **BeichenMC `v0.2.0-mc26.3`** (`beichenmc:plugin` WIT / `wasm32-wasip2`).
+Target runtime: **BeichenMC `v0.3.0-mc26.4`** (`beichenmc:plugin` WIT / `wasm32-wasip2`).
 
 ## Build
 
