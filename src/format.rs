@@ -273,4 +273,22 @@ mod tests {
     fn section_signs_are_stripped_from_chat_text() {
         assert_eq!(sanitize("a§cb"), "acb");
     }
+
+    #[test]
+    fn trusted_section_codes_apply_while_user_ampersand_codes_stay_gated() {
+        let s = speaker("Ann", None);
+        // Server-injected `§c` and `§#FF8800` (from chatcolor) apply even without lpc.colorcodes/rgbcodes,
+        // while user-typed `&a` stays literal.
+        let t = render_line("{message}", &s, "§chi &abob");
+        assert_eq!(plain(&t), "hi &abob");
+        assert_eq!(leaves(&t)[0].1, TextColor::named("red"));
+
+        let t_hex = render_line("{message}", &s, "§#FF8800orange");
+        assert_eq!(plain(&t_hex), "orange");
+        assert_eq!(leaves(&t_hex)[0].1, Some(TextColor::rgb(0xff8800)));
+
+        // Multi-byte UTF-8 after `§#` must not panic.
+        let t_utf8 = render_line("{message}", &s, "§#日本語テスト");
+        assert_eq!(plain(&t_utf8), "§#日本語テスト");
+    }
 }

@@ -322,6 +322,7 @@ impl Guest for Chat {
         // (High), while its result is still merged (Monitor's is discarded). Ignore cancelled: a
         // line another listener already took over is not delivered twice.
         events::register(EventKind::AsyncChat, Priority::Highest, true);
+        events::register(EventKind::PlayerQuit, Priority::Monitor, false);
         let config = match storage::read_config(CONFIG_FILE) {
             Some(text) => config::Config::from_yaml_over_defaults(&text).unwrap_or_else(|e| {
                 log::log(log::Level::Warn, &format!("chat: {CONFIG_FILE} unreadable ({e}), using the defaults"));
@@ -344,6 +345,12 @@ impl Guest for Chat {
                     e.cancelled = true;
                 }
                 Event::AsyncChat(e)
+            }
+            Event::PlayerQuit(e) => {
+                with_state(|s| {
+                    s.team_chat.remove(&e.player);
+                });
+                Event::PlayerQuit(e)
             }
             other => other,
         }
