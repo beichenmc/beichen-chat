@@ -11,19 +11,16 @@ crate-type = ["cdylib"]
 
 [dependencies]
 wit-bindgen = "0.62"
-beichen-plugin-types = { git = "https://github.com/beichenmc/beichenmc.git", tag = "v0.3.0-mc26.4" }
-mc-protocol = { git = "https://github.com/beichenmc/beichenmc.git", tag = "v0.3.0-mc26.4" }
-mc-nbt = { git = "https://github.com/beichenmc/beichenmc.git", tag = "v0.3.0-mc26.4" }
 parking_lot = "0.12"
 serde_json = "1"
 serde_yaml = "0.9"
 
 [profile.release]
-opt-level = 3
-lto = "thin"
+opt-level = "s"
+lto = true
 codegen-units = 1
 panic = "abort"
-strip = "debuginfo"
+strip = true
 
 [profile.dev-wasm]
 inherits = "release"
