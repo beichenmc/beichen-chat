@@ -27,13 +27,11 @@ use std::collections::BTreeSet;
 
 use parking_lot::Mutex;
 
-use beichen_plugin_types::legacy::{Line, TRUSTED};
 use bindings::beichenmc::plugin::commands::CommandSender;
 use bindings::beichenmc::plugin::events::{self, Event, EventKind};
 use bindings::beichenmc::plugin::types::{ChatTarget, Priority};
 use bindings::beichenmc::plugin::{log, player, scheduler, scoreboard, server, storage};
 use bindings::Guest;
-use mc_protocol::text::Text;
 
 /// The config file in the plugin's data directory (`plugins/chat/`).
 const CONFIG_FILE: &str = "config.yml";
@@ -95,35 +93,14 @@ fn defer(item: Deferred) {
     }
 }
 
-/// Legacy `&`/`§` text as a component (Spigot `sendMessage`: `§` codes become styles).
-fn legacy(s: &str) -> Text {
-    let mut line = Line::default();
-    line.coded(s, TRUSTED);
-    line.finish()
-}
-
-/// `Text` → the JSON component the host's `send-chat` takes.
-fn text_json(t: &Text) -> String {
-    serde_json::to_string(&mc_nbt::nbt_to_json(&t.to_nbt())).unwrap_or_default()
-}
-
-/// JSON component → `Text` (the chat-name answer the host stores as JSON).
-fn json_text(json: &str) -> Option<Text> {
-    let v: serde_json::Value = serde_json::from_str(json).ok()?;
-    Text::from_nbt(&mc_nbt::json_to_nbt(&v)).ok()
-}
-
-/// One system line to one player.
-fn tell(player: &str, content: &Text) {
-    server::send_chat(&ChatTarget::Player(player.to_string()), &text_json(content));
+/// One system line (already serialized as a JSON component) to one player.
+fn tell_json(player: &str, json: &str) {
+    server::send_chat(&ChatTarget::Player(player.to_string()), json);
 }
 
 /// The profile name of an online player, `None` when offline.
 fn profile_name(player: &str) -> Option<String> {
-    player::online_players()
-        .into_iter()
-        .find(|p| p.player == player)
-        .map(|p| p.name)
+    server::get_player_info(player).map(|info| info.name)
 }
 
 fn in_team_channel(player: &str) -> bool {
@@ -149,7 +126,7 @@ fn broadcast(player: &str, message: &str) -> bool {
         return false;
     };
     let log_message = format::sanitize(message);
-    let identity = player::chat_name(player).as_deref().and_then(json_text);
+    let identity = player::chat_name(player).as_deref().and_then(format::parse_json_component);
     // While the mode overrides the identity the team block is dropped too: a team colour or
     // prefix would betray who the garbled nick is (`chat.rs` `speaker_of` before this guest).
     let team = if identity.is_some() {
@@ -178,7 +155,7 @@ fn broadcast(player: &str, message: &str) -> bool {
     };
     let line = format::render_line(&template, &speaker, message);
     log::log(log::Level::Info, &format!("<{name}> {log_message}"));
-    server::send_chat(&ChatTarget::All, &text_json(&line));
+    server::send_chat(&ChatTarget::All, &line.to_string());
     true
 }
 
@@ -197,7 +174,7 @@ fn auto_team_chat(player: &str, message: &str) -> AutoTeam {
         return AutoTeam::NotInTeamMode;
     }
     if scoreboard::player_team(player).is_none() {
-        tell(player, &legacy("You're not on a team. You've been moved to \u{a7}bALL\u{a7}r chat."));
+        tell_json(player, &format::legacy_json("You're not on a team. You've been moved to \u{a7}bALL\u{a7}r chat."));
         set_team_channel(player, false);
         return AutoTeam::Reverted;
     }
@@ -213,12 +190,12 @@ fn auto_team_chat(player: &str, message: &str) -> AutoTeam {
 /// The `@` route (`chat::deliver`): the text after the team prefix goes out as `/teammsg`.
 fn team_route(player: &str, text: &str) {
     if text.is_empty() {
-        tell(player, &Text::literal(INCORRECT_ARGUMENT).named("red"));
+        tell_json(player, &format::literal_colored_json(INCORRECT_ARGUMENT, "red"));
         return;
     }
     // `TeamMsgCommand`'s not-on-team error, sent red as the host sent it.
     if scoreboard::player_team(player).is_none() {
-        tell(player, &Text::translatable("commands.teammsg.failed.noteam").named("red"));
+        tell_json(player, &format::translatable_colored_json("commands.teammsg.failed.noteam", "red"));
         return;
     }
     defer(Deferred::Command {
@@ -261,25 +238,25 @@ fn on_chat(player: &str, message: &str) -> bool {
 /// `PluginCommands.joinAllChat`.
 fn join_all(player: &str) {
     if !in_team_channel(player) {
-        tell(player, &legacy("You are already in all chat!"));
+        tell_json(player, &format::legacy_json("You are already in all chat!"));
         return;
     }
     set_team_channel(player, false);
-    tell(player, &legacy("You are now in \u{a7}bALL\u{a7}r chat"));
+    tell_json(player, &format::legacy_json("You are now in \u{a7}bALL\u{a7}r chat"));
 }
 
 /// `PluginCommands.joinTeamChat`: refused without a scoreboard team, the mode unchanged then.
 fn join_team(player: &str) {
     if in_team_channel(player) {
-        tell(player, &legacy("You are already in team chat!"));
+        tell_json(player, &format::legacy_json("You are already in team chat!"));
         return;
     }
     if scoreboard::player_team(player).is_none() {
-        tell(player, &legacy("You're not on a team! Join a team before using team chat."));
+        tell_json(player, &format::legacy_json("You're not on a team! Join a team before using team chat."));
         return;
     }
     set_team_channel(player, true);
-    tell(player, &legacy("You are now in \u{a7}aTEAM\u{a7}r chat"));
+    tell_json(player, &format::legacy_json("You are now in \u{a7}aTEAM\u{a7}r chat"));
 }
 
 /// `PluginCommands.onCommand` for `/chat` and `/autoteamchat:chat`. A console sender gets the usage
@@ -288,12 +265,12 @@ fn join_team(player: &str) {
 fn channel_command(sender: &CommandSender, args: &[String]) {
     let Some(player) = sender.player.as_deref() else {
         for line in ["Only players can use this command.", CHAT_USAGE] {
-            server::send_chat(&ChatTarget::Console, &text_json(&Text::literal(line)));
+            server::send_chat(&ChatTarget::Console, &format::literal_json(line));
         }
         return;
     };
     if !player::has_permission(player, TEAMMSG_NODE) {
-        tell(player, &Text::literal(NO_PERMISSION).named("red"));
+        tell_json(player, &format::literal_colored_json(NO_PERMISSION, "red"));
         return;
     }
     match args.first().map(|a| a.to_ascii_lowercase()).as_deref() {
@@ -308,8 +285,8 @@ fn channel_command(sender: &CommandSender, args: &[String]) {
         Some("all" | "a") => join_all(player),
         Some("team" | "t") => join_team(player),
         Some(_) => {
-            tell(player, &legacy("That is not a valid chat channel! Usage:\n \u{a7}b/chat team\n/chat all"));
-            tell(player, &Text::literal(CHAT_USAGE));
+            tell_json(player, &format::legacy_json("That is not a valid chat channel! Usage:\n \u{a7}b/chat team\n/chat all"));
+            tell_json(player, &format::literal_json(CHAT_USAGE));
         }
     }
 }
@@ -374,7 +351,7 @@ impl Guest for Chat {
                     let printed = player::perform_command(&player, &command);
                     if output {
                         for line in printed.lines() {
-                            tell(&player, &Text::literal(line).named("red"));
+                            tell_json(&player, &format::literal_colored_json(line, "red"));
                         }
                     }
                 }
