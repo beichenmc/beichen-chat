@@ -533,11 +533,11 @@ mod tests {
         // while user-typed `&a` stays literal.
         let t = render_line("{message}", &s, "§chi &abob");
         assert_eq!(plain(&t), "hi &abob");
-        assert_eq!(leaves(&t)[0].1, TextColor::named("red"));
+        assert_eq!(leaves(&t)[0].1.as_deref(), Some("red"));
 
         let t_hex = render_line("{message}", &s, "§#FF8800orange");
         assert_eq!(plain(&t_hex), "orange");
-        assert_eq!(leaves(&t_hex)[0].1, Some(TextColor::rgb(0xff8800)));
+        assert_eq!(leaves(&t_hex)[0].1.as_deref(), Some("#FF8800"));
 
         // Multi-byte UTF-8 after `§#` must not panic.
         let t_utf8 = render_line("{message}", &s, "§#日本語テスト");

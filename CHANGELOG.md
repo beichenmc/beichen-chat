@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.3 - 2026-12-10
+- Use `server::get_player_info` instead of scanning all online players, drop `mc-protocol` and `mc-nbt` dependencies, and shrink release WASM binary and stack size.
+
 ## 0.1.2 - 2026-12-10
 - Clean up `/chat team` channel membership on `PlayerQuit` so disconnecting players do not leak `team_chat` entries or desynchronize with host state on reconnect.
 - Add unit tests for `render_message` covering server-injected `§` legacy/hex codes, gated `&` codes, and multi-byte UTF-8 safety.
