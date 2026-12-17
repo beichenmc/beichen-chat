@@ -61,10 +61,18 @@ impl Config {
         if let Some(flag) = v.get("enabled").and_then(|x| x.as_bool()) {
             cfg.enabled = flag;
         }
-        if let Some(format) = v.get("format").and_then(|x| x.as_str()) {
+        if let Some(format) = v
+            .get("format")
+            .or_else(|| v.get("chat-format"))
+            .and_then(|x| x.as_str())
+        {
             cfg.format = format.to_string();
         }
-        if let Some(map) = v.get("group_formats").and_then(|x| x.as_mapping()) {
+        if let Some(map) = v
+            .get("group_formats")
+            .or_else(|| v.get("group-formats"))
+            .and_then(|x| x.as_mapping())
+        {
             cfg.group_formats = map
                 .iter()
                 .filter_map(|(k, f)| Some((k.as_str()?.to_string(), f.as_str()?.to_string())))
@@ -110,5 +118,18 @@ mod tests {
     #[test]
     fn an_empty_file_is_the_default() {
         assert_eq!(Config::from_yaml_over_defaults("").expect("empty yaml"), Config::default());
+    }
+
+    #[test]
+    fn lpc_chat_format_and_group_formats_aliases_are_accepted() {
+        let cfg = Config::from_yaml_over_defaults(
+            "enabled: true\nchat-format: \"<{name}> &f{message}\"\ngroup-formats:\n  staff: \"<{name}> &a{message}\"\n",
+        )
+        .expect("valid yaml");
+        assert!(cfg.enabled);
+        assert_eq!(cfg.format, "<{name}> &f{message}");
+        assert_eq!(cfg.group_formats.len(), 1);
+        assert_eq!(cfg.template_for("staff"), "<{name}> &a{message}");
+        assert_eq!(cfg.template_for("vip"), cfg.format);
     }
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4 - 2026-12-17
+- Accept LPC config key aliases `chat-format` (for `format`) and `group-formats` (for `group_formats`) when loading `config.yml`.
+- Add unit test covering LPC `chat-format` and `group-formats` YAML alias parsing.
+
 ## 0.1.3 - 2026-12-10
 - Use `server::get_player_info` instead of scanning all online players, drop `mc-protocol` and `mc-nbt` dependencies, and shrink release WASM binary and stack size.
 
