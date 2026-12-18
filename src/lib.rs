@@ -174,7 +174,7 @@ fn auto_team_chat(player: &str, message: &str) -> AutoTeam {
         return AutoTeam::NotInTeamMode;
     }
     if scoreboard::player_team(player).is_none() {
-        tell_json(player, &format::legacy_json("You're not on a team. You've been moved to \u{a7}bALL\u{a7}r chat."));
+        tell_json(player, &format::legacy_json("\u{a7}eYou're not on a team. You've been moved to \u{a7}bALL\u{a7}e chat."));
         set_team_channel(player, false);
         return AutoTeam::Reverted;
     }
@@ -238,25 +238,25 @@ fn on_chat(player: &str, message: &str) -> bool {
 /// `PluginCommands.joinAllChat`.
 fn join_all(player: &str) {
     if !in_team_channel(player) {
-        tell_json(player, &format::legacy_json("You are already in all chat!"));
+        tell_json(player, &format::legacy_json("\u{a7}eYou are already in \u{a7}bALL\u{a7}e chat!"));
         return;
     }
     set_team_channel(player, false);
-    tell_json(player, &format::legacy_json("You are now in \u{a7}bALL\u{a7}r chat"));
+    tell_json(player, &format::legacy_json("\u{a7}7You are now in \u{a7}bALL\u{a7}7 chat."));
 }
 
 /// `PluginCommands.joinTeamChat`: refused without a scoreboard team, the mode unchanged then.
 fn join_team(player: &str) {
     if in_team_channel(player) {
-        tell_json(player, &format::legacy_json("You are already in team chat!"));
+        tell_json(player, &format::legacy_json("\u{a7}eYou are already in \u{a7}aTEAM\u{a7}e chat!"));
         return;
     }
     if scoreboard::player_team(player).is_none() {
-        tell_json(player, &format::legacy_json("You're not on a team! Join a team before using team chat."));
+        tell_json(player, &format::legacy_json("\u{a7}cYou're not on a team! Join a team before using team chat."));
         return;
     }
     set_team_channel(player, true);
-    tell_json(player, &format::legacy_json("You are now in \u{a7}aTEAM\u{a7}r chat"));
+    tell_json(player, &format::legacy_json("\u{a7}7You are now in \u{a7}aTEAM\u{a7}7 chat."));
 }
 
 /// `PluginCommands.onCommand` for `/chat` and `/autoteamchat:chat`. A console sender gets the usage
@@ -264,9 +264,8 @@ fn join_team(player: &str) {
 /// check first, as `Command.testPermission` runs before the plugin.
 fn channel_command(sender: &CommandSender, args: &[String]) {
     let Some(player) = sender.player.as_deref() else {
-        for line in ["Only players can use this command.", CHAT_USAGE] {
-            server::send_chat(&ChatTarget::Console, &format::literal_json(line));
-        }
+        server::send_chat(&ChatTarget::Console, &format::literal_colored_json("Only players can use this command.", "red"));
+        server::send_chat(&ChatTarget::Console, &format::literal_colored_json(CHAT_USAGE, "yellow"));
         return;
     };
     if !player::has_permission(player, TEAMMSG_NODE) {
@@ -285,8 +284,7 @@ fn channel_command(sender: &CommandSender, args: &[String]) {
         Some("all" | "a") => join_all(player),
         Some("team" | "t") => join_team(player),
         Some(_) => {
-            tell_json(player, &format::legacy_json("That is not a valid chat channel! Usage:\n \u{a7}b/chat team\n/chat all"));
-            tell_json(player, &format::literal_json(CHAT_USAGE));
+            tell_json(player, &format::legacy_json("\u{a7}cThat is not a valid chat channel! \u{a7}eUsage: \u{a7}b/chat team \u{a7}7| \u{a7}b/chat all"));
         }
     }
 }
