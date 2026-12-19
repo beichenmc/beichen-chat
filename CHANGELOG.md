@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6 - 2026-12-19
+- Strip complete `§` formatting sequences (`§0-9a-fk-or`, `§#RRGGBB`, `§x§R§R§G§G§B§B`) in `format::sanitize` for console logs without altering in-game chat rendering.
+- Expand unit tests covering legacy codes, hex codes, stray `§`, multi-byte UTF-8, and literal `&` codes.
+
 ## 0.1.4 - 2026-12-17
 - Accept LPC config key aliases `chat-format` (for `format`) and `group-formats` (for `group_formats`) when loading `config.yml`.
 - Add unit test covering LPC `chat-format` and `group-formats` YAML alias parsing.

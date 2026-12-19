@@ -283,9 +283,27 @@ pub struct Speaker<'a> {
     pub rgb_codes: bool,
 }
 
-/// Strip `§` from plain log text so chat logs stay clean.
+/// Strip `§` formatting sequences (`§0-9a-fk-or`, `§#RRGGBB`, `§x§R§R§G§G§B§B`)
+/// and any stray `§` from plain log text so chat logs stay clean.
 pub fn sanitize(message: &str) -> String {
-    message.replace('§', "")
+    if !message.contains('§') {
+        return message.to_string();
+    }
+    let mut out = String::with_capacity(message.len());
+    let mut i = 0;
+    while let Some(c) = message[i..].chars().next() {
+        if c == '§' {
+            if let Some((n, _)) = parse_code(&message[i..], TRUSTED) {
+                i += n;
+                continue;
+            }
+            i += c.len_utf8();
+            continue;
+        }
+        out.push(c);
+        i += c.len_utf8();
+    }
+    out
 }
 
 /// Render `{message}`: server-injected `§` codes (e.g. from `chatcolor` at `Priority::High`;
@@ -523,7 +541,15 @@ mod tests {
 
     #[test]
     fn section_signs_are_stripped_from_chat_text() {
-        assert_eq!(sanitize("a§cb"), "acb");
+        assert_eq!(sanitize("a§cb"), "ab");
+        assert_eq!(sanitize("§4HOLA"), "HOLA");
+        assert_eq!(sanitize("§#FF8800§lTest"), "Test");
+        assert_eq!(sanitize("§x§0§0§f§f§0§0Go"), "Go");
+        assert_eq!(sanitize("§#日本語"), "#日本語");
+        assert_eq!(sanitize("hi§"), "hi");
+        assert_eq!(sanitize("§zplain"), "zplain");
+        assert_eq!(sanitize("&cred"), "&cred");
+        assert_eq!(sanitize("hello"), "hello");
     }
 
     #[test]
